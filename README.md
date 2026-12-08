@@ -75,6 +75,12 @@ Apply `0004_funnel_workspace.sql` before deploying this version. It adds optiona
 
 Run `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`.
 
+## References
+
+Apply `0008_references.sql` after migrations `0001` through `0007`. In **Admin → References**, create a standalone public link page without funnel steps. Choose WhatsApp (number, group invite, or channel), Facebook Messenger (profile URL), or Custom (HTTPS URL), then set how many repeated icons appear. Publish the reference and use `/r/<slug>` as the ad destination. Every icon goes through the server redirect, which records clicks before sending visitors to the configured destination. Page views and clicks appear in the References list for the last seven days. Funnels and their contact rotation continue to work independently.
+
+The Reference checks use a live reference and a configured `SUPABASE_SERVICE_ROLE_KEY`. Open `/r/<slug>` and confirm the chosen number of icons appears. Open an icon and check that it redirects to the configured destination. Confirm the References list counts the view and click.
+
 ## Deploy to Vercel
 
 Apply the [Supabase migrations](supabase/README.md) and create the first admin. Import the repository into Vercel as a Next.js project, choose Node.js 22, and set `NEXT_PUBLIC_SUPABASE_URL`, a public Supabase key from `.env.example`, and `SUPABASE_SERVICE_ROLE_KEY` in the appropriate project environments. Deploy and test the public funnel and admin sign-in on the deployed domain. [Vercel Next.js setup](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Environment variables](https://vercel.com/docs/environment-variables)

@@ -15,6 +15,7 @@ export function AdminShell({ children, signedIn = false }: { children: ReactNode
           </Link>
           <div className="flex items-center gap-1">
             <Link href="/admin" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 sm:min-h-9">Funnels</Link>
+            {signedIn && <Link href="/admin/references" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 sm:min-h-9">References</Link>}
             {signedIn && <LogoutButton className={button} />}
           </div>
         </nav>

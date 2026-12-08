@@ -11,6 +11,22 @@ export type FunnelStatus = "draft" | "live" | "paused";
 export type FunnelLanguage = "en" | "ur";
 export type FunnelEventType = "view" | "click" | "whatsapp_click";
 export type ProfileRole = "admin" | "viewer";
+export type ReferencePlatform = "whatsapp" | "messenger" | "custom";
+export type ReferenceStatus = "draft" | "live" | "paused";
+export type ReferenceDestinationKind = "number" | "group" | "channel" | "profile" | "custom";
+
+export type ReferenceLink = {
+  id: string;
+  slug: string;
+  name: string;
+  platform: ReferencePlatform;
+  destination_kind: ReferenceDestinationKind;
+  destination: string;
+  icon_count: number;
+  status: ReferenceStatus;
+  created_at: string;
+  updated_at: string;
+};
 
 export type Funnel = {
   id: string;

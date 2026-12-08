@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
-import type { Contact, Funnel, FunnelStep } from "@/lib/types";
+import type { Contact, Funnel, FunnelStep, ReferenceLink } from "@/lib/types";
 import { id } from "./validation";
 import { overviewRows } from "./stats";
 
@@ -41,5 +41,24 @@ export async function readFunnelList(): Promise<FunnelListEntry[]> {
   if (error) throw new Error("Could not load funnels.");
   return overviewRows.parse(data).map(({ whatsapp_clicks, has_active_reset, ...funnel }) => ({
     ...funnel, whatsappClicks: whatsapp_clicks, hasActiveReset: has_active_reset,
+  }));
+}
+
+export type ReferenceListEntry = ReferenceLink & { views: number; clicks: number };
+
+export async function readReferences(): Promise<ReferenceListEntry[]> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("reference_links").select("*").order("created_at", { ascending: false }).returns<ReferenceLink[]>();
+  if (error) throw new Error("Could not load references.");
+  const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  return Promise.all(data.map(async (reference) => {
+    const { data: events, error: eventError } = await supabase.from("reference_events").select("type")
+      .eq("reference_id", reference.id).gte("created_at", from).returns<{ type: "view" | "click" }[]>();
+    if (eventError) throw new Error("Could not load reference activity.");
+    return {
+      ...reference,
+      views: events.filter((event) => event.type === "view").length,
+      clicks: events.filter((event) => event.type === "click").length,
+    };
   }));
 }

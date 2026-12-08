@@ -6,7 +6,7 @@ import { join } from "node:path";
 import nextEnv from "@next/env";
 
 const certificateUrl = "https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt";
-const cliPackage = "supabase@3.2.0";
+const cliPackage = "supabase@3.5.0";
 const { combinedEnv: env } = nextEnv.loadEnvConfig(process.cwd(), false, { info() {}, error() {} });
 
 function databaseTarget() {

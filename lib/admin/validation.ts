@@ -53,6 +53,31 @@ export const contactFields = z.object({
 export const toggleFields = z.object({
   funnelId: id, contactId: id, active: z.enum(["true", "false"]).transform((value) => value === "true"),
 });
+const referenceBase = z.object({
+  id: optionalId,
+  name: requiredText("Name", 160),
+  slug,
+  platform: z.enum(["whatsapp", "messenger", "custom"]),
+  destinationKind: z.enum(["number", "group", "channel", "profile", "custom"]),
+  destination: z.string().trim().min(1).max(2048),
+  iconCount: z.coerce.number().int().min(1).max(100),
+});
+export const referenceFields = referenceBase.superRefine((value, ctx) => {
+  const expected = value.platform === "whatsapp" ? ["number", "group", "channel"]
+    : value.platform === "messenger" ? ["profile"] : ["custom"];
+  if (!expected.includes(value.destinationKind)) {
+    ctx.addIssue({ code: "custom", path: ["destinationKind"], message: "Choose a destination type for this platform." });
+    return;
+  }
+  if (value.destinationKind === "number") {
+    if (!/^[+\d\s().-]+$/.test(value.destination) || value.destination.replace(/\D/g, "").length < 8 || value.destination.replace(/\D/g, "").length > 15) {
+      ctx.addIssue({ code: "custom", path: ["destination"], message: "Enter 8–15 digits including the country code." });
+    }
+  } else {
+    const parsed = z.url({ protocol: /^https$/ }).safeParse(value.destination);
+    if (!parsed.success) ctx.addIssue({ code: "custom", path: ["destination"], message: "Enter a valid HTTPS URL." });
+  }
+});
 export const mediaFields = z.object({ funnelId: id, stepId: id, kind: z.enum(["audio", "video"]) });
 export const mediaChange = z.discriminatedUnion("intent", [
   mediaFields.extend({ intent: z.literal("external"), url: httpsUrl }),
