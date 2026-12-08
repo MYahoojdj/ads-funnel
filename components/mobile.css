@@ -1,0 +1,83 @@
+.safe-gutters {
+  padding-left: max(var(--page-gutter, 1rem), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter, 1rem), env(safe-area-inset-right));
+}
+
+.funnel-surface {
+  background: radial-gradient(ellipse at 50% 0%, #e2ebf2, transparent 32rem), #f2f6f8;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--funnel-primary, #2563eb) 14%, #f2f6f8), transparent 32rem), #f2f6f8;
+}
+
+.funnel-progress {
+  appearance: none;
+  background: #e7edf2;
+  color: var(--funnel-primary);
+}
+
+.funnel-progress::-webkit-progress-bar { background: transparent; }
+.funnel-progress::-webkit-progress-value {
+  background: var(--funnel-primary);
+  border-radius: 9999px;
+}
+
+.funnel-progress::-moz-progress-bar {
+  background: var(--funnel-primary);
+  border-radius: 9999px;
+}
+
+.funnel-action-bar { padding-bottom: 0.5rem; }
+
+.funnel-viewport {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.funnel-step-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+  --step-media-height: 12rem;
+}
+
+@supports (height: 1cqh) {
+  .funnel-step-scroll {
+    container-type: size;
+    --step-media-height: clamp(5rem, 36cqh, 16rem);
+  }
+
+  .funnel-step-scroll[data-mixed-media] {
+    --step-media-height: clamp(4.75rem, 22cqh, 11rem);
+  }
+}
+
+.funnel-step-image, .funnel-step-video {
+  max-height: var(--step-media-height);
+}
+
+.admin-disclosure { list-style: none; }
+
+.admin-disclosure::-webkit-details-marker { display: none; }
+.admin-disclosure::after {
+  content: "";
+  width: 0.48rem;
+  height: 0.48rem;
+  margin-inline: 0.35rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+details[open] > .admin-disclosure::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+.funnel-step-content {
+  touch-action: pan-y pinch-zoom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .funnel-step-content { animation: funnel-enter 180ms ease-out both; }
+}
+@keyframes funnel-enter {
+  from { opacity: 0.65; transform: translateX(0.5rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+

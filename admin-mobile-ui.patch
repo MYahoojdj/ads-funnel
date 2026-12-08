@@ -1,0 +1,452 @@
+diff --git a/app/admin/(protected)/funnels/[id]/page.tsx b/app/admin/(protected)/funnels/[id]/page.tsx
+index f00e5f1..80fb4de 100644
+--- a/app/admin/(protected)/funnels/[id]/page.tsx
++++ b/app/admin/(protected)/funnels/[id]/page.tsx
+@@ -3,7 +3,7 @@ import { FunnelContacts } from "@/components/admin/FunnelContacts";
+ import { FunnelDetailsForm } from "@/components/admin/FunnelDetailsForm";
+ import { FunnelSteps } from "@/components/admin/FunnelSteps";
+ import { ResetDialog } from "@/components/admin/ResetDialog";
+-import { button } from "@/components/admin/styles";
++import { button, panel, primaryButton } from "@/components/admin/styles";
+ import { readAdminFunnel, readContacts } from "@/lib/admin/data";
+ 
+ export default async function EditFunnelPage({ params }: { params: Promise<{ id: string }> }) {
+@@ -14,18 +14,26 @@ export default async function EditFunnelPage({ params }: { params: Promise<{ id:
+ 
+   return (
+     <div className="space-y-6">
+-      <Link href="/admin" className="text-sm font-semibold text-blue-700 underline">All funnels</Link>
+-      <div className="flex flex-wrap items-center justify-between gap-3">
+-        <div className="min-w-0">
+-          <h1 className="break-words text-2xl font-semibold">{funnel.name}</h1>
+-          <p className="mt-1 break-words text-sm text-slate-600">/f/{funnel.slug}</p>
+-        </div>
++      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline underline-offset-4">All funnels</Link>
++      <div className={panel + " space-y-4"}>
++        <header className="min-w-0">
++          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{funnel.name}</h1>
++          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
++            <span className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold capitalize text-teal-900">{funnel.status}</span>
++            <span className="[overflow-wrap:anywhere]">/f/{funnel.slug}</span>
++          </p>
++        </header>
+         <div className="flex flex-wrap gap-2">
+-          <Link href={path + "/preview/1"} className={button} prefetch={false}>Preview</Link>
++          <Link href={path + "/preview/1"} className={primaryButton} prefetch={false}>Preview</Link>
+           <Link href={path + "/stats"} className={button} prefetch={false}>Stats</Link>
+           <ResetDialog funnelId={funnel.id} slug={funnel.slug} />
+         </div>
+       </div>
++      <nav aria-label="Funnel editor sections" className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm [&>a]:shrink-0">
++        <a href="#funnel-details" className={button}>Details</a>
++        <a href="#steps" className={button}>Steps ({funnel.funnel_steps.length})</a>
++        <a href="#contacts" className={button}>Contacts ({contacts.length})</a>
++      </nav>
+       <FunnelDetailsForm key={funnel.updated_at} funnel={funnel} />
+       <FunnelSteps funnelId={funnel.id} steps={funnel.funnel_steps} />
+       <FunnelContacts funnelId={funnel.id} contacts={contacts} />
+diff --git a/app/admin/(protected)/funnels/[id]/preview/[step]/page.tsx b/app/admin/(protected)/funnels/[id]/preview/[step]/page.tsx
+index 0b4a794..5d157b3 100644
+--- a/app/admin/(protected)/funnels/[id]/preview/[step]/page.tsx
++++ b/app/admin/(protected)/funnels/[id]/preview/[step]/page.tsx
+@@ -1,6 +1,7 @@
+ import Link from "next/link";
+ import { redirect } from "next/navigation";
+ import { FunnelStepView } from "@/components/funnel/FunnelStepView";
++import { button, panel, primaryButton } from "@/components/admin/styles";
+ import { readAdminFunnel } from "@/lib/admin/data";
+ import { findStepIndex } from "@/lib/funnel/public";
+ 
+@@ -14,10 +15,26 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
+ 
+   return (
+     <div>
+-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+-        <span><strong>Preview</strong> · Tracking and the WhatsApp button are disabled.</span>
+-        <Link href={editPath} className="font-semibold underline" prefetch={false}>Back to editor</Link>
+-      </div>
++      <header className={panel + " space-y-3"}>
++        <div className="flex flex-wrap items-center justify-between gap-3">
++          <div className="min-w-0">
++            <h1 className="text-2xl font-bold tracking-tight">Funnel preview</h1>
++            <p className="mt-1 text-sm text-slate-600">Tracking and the WhatsApp button are disabled.</p>
++          </div>
++          <Link href={editPath} className={button} prefetch={false}>Back to editor</Link>
++        </div>
++        {index >= 0 && (
++          <nav aria-label="Preview steps" className="flex gap-2 overflow-x-auto px-1 py-1">
++            {funnel.funnel_steps.map((item, itemIndex) => (
++              <Link key={item.id} href={previewPath + "/" + item.position} prefetch={false}
++                aria-current={itemIndex === index ? "step" : undefined}
++                className={(itemIndex === index ? primaryButton : button) + " shrink-0"}>
++                Step {itemIndex + 1}
++              </Link>
++            ))}
++          </nav>
++        )}
++      </header>
+       {index < 0 ? <p className="py-6 text-slate-700">Add a step to preview this funnel.</p> :
+         <FunnelStepView funnel={funnel} index={index} previewPath={previewPath} />}
+     </div>
+diff --git a/app/admin/(protected)/funnels/[id]/stats/page.tsx b/app/admin/(protected)/funnels/[id]/stats/page.tsx
+index 7b5328c..615a567 100644
+--- a/app/admin/(protected)/funnels/[id]/stats/page.tsx
++++ b/app/admin/(protected)/funnels/[id]/stats/page.tsx
+@@ -3,7 +3,7 @@ import { AdminForm } from "@/components/admin/AdminForm";
+ import { ResetDialog } from "@/components/admin/ResetDialog";
+ import { StatsFirstMinutes, StatsHistory, StatsSteps, StatsSummary, StatsTimeline, StatsUtm, StatsWindows } from "@/components/admin/StatsPanels";
+ import { StatsLive } from "@/components/admin/StatsLive";
+-import { button, input, label, panel } from "@/components/admin/styles";
++import { button, input, label, panel, primaryButton } from "@/components/admin/styles";
+ import { readFunnelStats } from "@/lib/admin/stats";
+ import { maxStatsBuckets, statsClock, statsDate, statsRanges, statsZone } from "@/lib/admin/stats-range";
+ import { requireAdmin } from "@/lib/auth/admin";
+@@ -28,10 +28,10 @@ export default async function FunnelStatsPage({ params, searchParams }: {
+ 
+   return (
+     <div className="space-y-6">
+-      <Link href={editPath} className="text-sm font-semibold text-blue-700 underline">Back to editor</Link>
+-      <header className="flex flex-wrap items-center justify-between gap-3">
++      <Link href={editPath} className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline underline-offset-4">Back to editor</Link>
++      <header className={panel + " flex flex-wrap items-center justify-between gap-3"}>
+         <div className="min-w-0">
+-          <h1 className="break-words text-2xl font-semibold">{funnel.name} analytics</h1>
++          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{funnel.name} analytics</h1>
+           <p className="mt-1 text-sm text-slate-600">{statsZone} · Updated <time dateTime={period.to.toISOString()}>{statsClock(period.to.toISOString())}</time></p>
+         </div>
+         <div className="flex flex-wrap items-center gap-3"><StatsLive /><ResetDialog funnelId={funnel.id} slug={funnel.slug} /></div>
+@@ -55,15 +55,13 @@ export default async function FunnelStatsPage({ params, searchParams }: {
+         </section>
+       )}
+ 
+-      <StatsWindows windows={stats.windows} sinceLabel={sinceLabel} />
+-
+-      <nav aria-label="Analytics date range" className="flex flex-wrap gap-2">
++      <nav aria-label="Analytics date range" className="flex gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap">
+         {Object.entries(statsRanges).map(([key, range]) => {
+           const active = key === query.range;
+           const url = new URLSearchParams({ range: key, ...(includeEarlier ? { all: "1" } : {}) });
+           return (
+             <Link key={key} href={statsPath + "?" + url} prefetch={false} aria-current={active ? "page" : undefined}
+-              className={button + (active ? " border-blue-300 bg-blue-50 text-blue-900" : " bg-white")}>
++              className={(active ? primaryButton : button) + " shrink-0 whitespace-nowrap"}>
+               {key === "since-reset" ? sinceLabel : range.label}
+             </Link>
+           );
+@@ -71,6 +69,7 @@ export default async function FunnelStatsPage({ params, searchParams }: {
+       </nav>
+ 
+       <StatsSummary summary={stats.summary} />
++      <StatsWindows windows={stats.windows} sinceLabel={sinceLabel} />
+       <StatsSteps steps={stats.steps} stepOneViews={stats.summary.views} />
+ 
+       <section aria-labelledby="timeline" className={panel}>
+@@ -81,7 +80,7 @@ export default async function FunnelStatsPage({ params, searchParams }: {
+               <time dateTime={period.start.toISOString()}>{statsDate(period.start)}</time> to <time dateTime={period.to.toISOString()}>{statsDate(period.to)}</time>
+             </p>
+           </div>
+-          <form method="get" action={statsPath} className="flex items-end gap-2">
++          <form method="get" action={statsPath} className="flex w-full items-end gap-2 [&>label]:flex-1 sm:w-auto">
+             <input type="hidden" name="range" value={query.range} />
+             {includeEarlier && <input type="hidden" name="all" value="1" />}
+             <label className={label}>Bucket size
+diff --git a/app/admin/(protected)/funnels/new/page.tsx b/app/admin/(protected)/funnels/new/page.tsx
+index 5070471..fad25ae 100644
+--- a/app/admin/(protected)/funnels/new/page.tsx
++++ b/app/admin/(protected)/funnels/new/page.tsx
+@@ -6,8 +6,8 @@ export default async function NewFunnelPage() {
+   await requireAdmin();
+   return (
+     <div className="space-y-4">
+-      <Link href="/admin" className="text-sm font-semibold text-blue-700 underline">All funnels</Link>
+-      <h1 className="text-2xl font-semibold">New funnel</h1>
++      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-800 underline underline-offset-4">All funnels</Link>
++      <h1 className="text-3xl font-bold tracking-tight">New funnel</h1>
+       <FunnelDetailsForm />
+     </div>
+   );
+diff --git a/app/admin/(protected)/page.tsx b/app/admin/(protected)/page.tsx
+index a97f895..b57c33c 100644
+--- a/app/admin/(protected)/page.tsx
++++ b/app/admin/(protected)/page.tsx
+@@ -1,6 +1,6 @@
+ import Link from "next/link";
+ import { AdminForm } from "@/components/admin/AdminForm";
+-import { button, dangerButton, panel, primaryButton } from "@/components/admin/styles";
++import { button, dangerButton, disclosure, panel, primaryButton } from "@/components/admin/styles";
+ import { readFunnelList, type FunnelListEntry } from "@/lib/admin/data";
+ import { requireAdmin } from "@/lib/auth/admin";
+ import { deleteEntry, duplicateFunnel, setStatus } from "./actions";
+@@ -8,33 +8,41 @@ import { LogoutButton } from "../LogoutButton";
+ 
+ const platformNames = { facebook: "Facebook", tiktok: "TikTok", other: "Other" };
+ const statusClasses = {
+-  draft: "bg-slate-100 text-slate-800",
+-  live: "bg-emerald-50 text-emerald-900",
+-  paused: "bg-amber-50 text-amber-900",
++  draft: "bg-slate-100 text-slate-700",
++  live: "bg-emerald-100 text-emerald-900",
++  paused: "bg-amber-100 text-amber-900",
+ };
+ 
+ function FunnelActions({ funnel }: { funnel: FunnelListEntry }) {
+   const path = "/admin/funnels/" + funnel.id;
+   const isLive = funnel.status === "live";
+   return (
+-    <div className="flex flex-wrap gap-2">
+-      <Link href={path + "/stats"} className={button} prefetch={false}>Stats</Link>
+-      <Link href={path + "/preview/1"} className={button} prefetch={false}>Preview</Link>
+-      <AdminForm action={duplicateFunnel} successText="Draft copy created.">
+-        <input name="id" type="hidden" value={funnel.id} />
+-        <button className={button} type="submit">Duplicate</button>
+-      </AdminForm>
+-      <AdminForm action={setStatus} successText={isLive ? "Funnel paused." : "Funnel published."}>
+-        <input name="id" type="hidden" value={funnel.id} />
+-        <input name="status" type="hidden" value={isLive ? "paused" : "live"} />
+-        <button className={button} type="submit">{isLive ? "Pause" : "Publish"}</button>
+-      </AdminForm>
+-      <AdminForm action={deleteEntry} successText="Funnel deleted."
+-        confirm={"Delete “" + funnel.name + "”, including its steps, contacts, events, and unused media?"}>
+-        <input name="target" type="hidden" value="funnel" />
+-        <input name="funnelId" type="hidden" value={funnel.id} />
+-        <button className={dangerButton} type="submit">Delete</button>
+-      </AdminForm>
++    <div className="mt-4 grid gap-2">
++      <div className="grid grid-cols-3 gap-2">
++        <Link href={path} className={primaryButton} prefetch={false}>Edit</Link>
++        <Link href={path + "/preview/1"} className={button} prefetch={false}>Preview</Link>
++        <Link href={path + "/stats"} className={button} prefetch={false}>Stats</Link>
++      </div>
++      <details>
++        <summary className={disclosure}>Manage funnel</summary>
++        <div className="mt-2 flex flex-wrap gap-2">
++          <AdminForm action={setStatus} successText={isLive ? "Funnel paused." : "Funnel published."}>
++            <input name="id" type="hidden" value={funnel.id} />
++            <input name="status" type="hidden" value={isLive ? "paused" : "live"} />
++            <button className={button} type="submit">{isLive ? "Pause" : "Publish"}</button>
++          </AdminForm>
++          <AdminForm action={duplicateFunnel} successText="Draft copy created.">
++            <input name="id" type="hidden" value={funnel.id} />
++            <button className={button} type="submit">Duplicate</button>
++          </AdminForm>
++          <AdminForm action={deleteEntry} successText="Funnel deleted."
++            confirm={"Delete “" + funnel.name + "”, including its steps, contacts, events, and unused media?"}>
++            <input name="target" type="hidden" value="funnel" />
++            <input name="funnelId" type="hidden" value={funnel.id} />
++            <button className={dangerButton} type="submit">Delete</button>
++          </AdminForm>
++        </div>
++      </details>
+     </div>
+   );
+ }
+@@ -42,48 +50,63 @@ function FunnelActions({ funnel }: { funnel: FunnelListEntry }) {
+ export default async function AdminPage() {
+   const { user } = await requireAdmin();
+   const funnels = await readFunnelList();
+-  const cell = "block min-w-0 lg:table-cell lg:px-3 lg:py-4";
+-  const mobile = "me-2 font-medium text-slate-600 lg:hidden";
++  const liveCount = funnels.filter((funnel) => funnel.status === "live").length;
+ 
+   return (
+-    <div className="space-y-5">
+-      <div className="flex flex-wrap items-center justify-between gap-4">
+-        <div className="min-w-0">
+-          <h1 className="text-2xl font-semibold">Funnels</h1>
+-          <p className="mt-1 break-words text-sm text-slate-600">Signed in as {user.email}</p>
++    <div className="space-y-6">
++      <section className="rounded-3xl bg-gradient-to-br from-slate-950 to-teal-950 p-5 text-white shadow-lg shadow-slate-900/10 sm:p-8">
++        <div className="flex flex-wrap items-start justify-between gap-4">
++          <div className="min-w-0">
++            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Funnels</h1>
++            <p className="mt-2 text-sm text-slate-300 [overflow-wrap:anywhere]">{user.email}</p>
++          </div>
++          <LogoutButton onDark />
+         </div>
+-        <div className="flex flex-wrap gap-2">
+-          <Link href="/admin/funnels/new" className={primaryButton}>Create funnel</Link>
+-          <LogoutButton />
++        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
++          <dl className="flex gap-7">
++            <div><dt className="text-sm text-slate-300">Total</dt><dd className="text-2xl font-bold tabular-nums">{funnels.length}</dd></div>
++            <div><dt className="text-sm text-slate-300">Live</dt><dd className="text-2xl font-bold tabular-nums text-teal-200">{liveCount}</dd></div>
++          </dl>
++          <Link href="/admin/funnels/new" className={primaryButton + " w-full sm:w-auto"}>Create funnel</Link>
+         </div>
+-      </div>
++      </section>
+ 
+-      {funnels.length === 0 ? <p className={panel}>Create a funnel to start adding steps and contacts.</p> : (
+-        <table aria-label="Funnels and events in the last seven days" className="block w-full text-start text-sm lg:table lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white">
+-          <thead className="sr-only lg:not-sr-only lg:table-header-group">
+-            <tr className="text-start text-slate-700">
+-              {["Funnel", "Platform", "Status", "Views (7d)", "WhatsApp clicks (7d)", "Actions"].map((heading) => (
+-                <th key={heading} scope="col" className="px-3 py-3 text-start font-semibold">{heading}</th>
+-              ))}
+-            </tr>
+-          </thead>
+-          <tbody className="block space-y-3 lg:table-row-group lg:space-y-0">
++      {funnels.length === 0 ? (
++        <p className={panel + " text-slate-600"}>Create a funnel to start adding steps and contacts.</p>
++      ) : (
++        <section aria-labelledby="campaign-list">
++          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
++            <h2 id="campaign-list" className="text-xl font-bold tracking-tight">All funnels</h2>
++            <p className="text-sm text-slate-600">Activity in the last 7 days</p>
++          </div>
++          <ul className="grid items-start gap-4 md:grid-cols-2">
+             {funnels.map((funnel) => (
+-              <tr key={funnel.id} className="block space-y-2 rounded-xl border border-slate-200 bg-white p-4 lg:table-row lg:space-y-0 lg:border-x-0 lg:border-b-0 lg:p-0">
+-                <th scope="row" className={cell + " text-start font-normal"}>
+-                  <Link href={"/admin/funnels/" + funnel.id} prefetch={false} className="block break-words font-semibold text-blue-700 underline underline-offset-2">{funnel.name}</Link>
+-                  <span className="block break-all text-slate-600">{funnel.slug}</span>
+-                  {funnel.hasActiveReset && <span className="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800">Reset</span>}
+-                </th>
+-                <td className={cell}><span className={mobile}>Platform</span>{platformNames[funnel.platform]}</td>
+-                <td className={cell}><span className={mobile}>Status</span><span className={"rounded-full px-2 py-1 text-xs font-medium capitalize " + statusClasses[funnel.status]}>{funnel.status}</span></td>
+-                <td className={cell}><span className={mobile}>Views in 7 days</span>{funnel.views?.toLocaleString() ?? "—"}</td>
+-                <td className={cell}><span className={mobile}>WhatsApp clicks in 7 days</span>{funnel.whatsappClicks?.toLocaleString() ?? "—"}</td>
+-                <td className={cell + " pt-2"}><FunnelActions funnel={funnel} /></td>
+-              </tr>
++              <li key={funnel.id} className={panel}>
++                <div className="flex items-start justify-between gap-3">
++                  <div className="min-w-0">
++                    <h3 className="text-lg font-bold leading-snug [overflow-wrap:anywhere]">{funnel.name}</h3>
++                    <p className="mt-1 text-sm text-slate-600 [overflow-wrap:anywhere]">/f/{funnel.slug}</p>
++                  </div>
++                  <span className={"shrink-0 rounded-full px-2.5 py-1 text-sm font-semibold capitalize " + statusClasses[funnel.status]}>{funnel.status}</span>
++                </div>
++                <p className="mt-3 text-sm text-slate-600">
++                  {platformNames[funnel.platform]}{funnel.hasActiveReset && " · Stats reset"}
++                </p>
++                <dl className="mt-3 grid grid-cols-2 divide-x divide-slate-200 rounded-xl border border-slate-100 bg-slate-50">
++                  <div className="min-w-0 p-3">
++                    <dt className="text-sm text-slate-600">Views</dt>
++                    <dd className="mt-1 font-bold tabular-nums [overflow-wrap:anywhere]">{funnel.views?.toLocaleString() ?? "—"}</dd>
++                  </div>
++                  <div className="min-w-0 p-3">
++                    <dt className="text-sm text-slate-600">WhatsApp clicks</dt>
++                    <dd className="mt-1 font-bold tabular-nums [overflow-wrap:anywhere]">{funnel.whatsappClicks?.toLocaleString() ?? "—"}</dd>
++                  </div>
++                </dl>
++                <FunnelActions funnel={funnel} />
++              </li>
+             ))}
+-          </tbody>
+-        </table>
++          </ul>
++        </section>
+       )}
+     </div>
+   );
+diff --git a/app/admin/LogoutButton.tsx b/app/admin/LogoutButton.tsx
+index 0305841..01d7356 100644
+--- a/app/admin/LogoutButton.tsx
++++ b/app/admin/LogoutButton.tsx
+@@ -1,9 +1,9 @@
+ import { signOut } from "./session-actions";
+ 
+-export function LogoutButton() {
++export function LogoutButton({ onDark = false }: { onDark?: boolean }) {
+   return (
+     <form action={signOut}>
+-      <button type="submit" className="min-h-12 rounded-xl border border-slate-300 px-4 font-semibold hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
++      <button type="submit" className={"min-h-11 rounded-xl border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 " + (onDark ? "border-white/30 hover:bg-white/10 focus-visible:outline-white" : "border-slate-300 hover:bg-slate-100 focus-visible:outline-slate-900")}>
+         Sign out
+       </button>
+     </form>
+diff --git a/app/admin/layout.tsx b/app/admin/layout.tsx
+index ec8e5e0..2f7fe64 100644
+--- a/app/admin/layout.tsx
++++ b/app/admin/layout.tsx
+@@ -1,3 +1,4 @@
++import Link from "next/link";
+ import type { Metadata } from "next";
+ import type { ReactNode } from "react";
+ 
+@@ -9,11 +10,16 @@ export const metadata: Metadata = {
+ 
+ export default function AdminLayout({ children }: { children: ReactNode }) {
+   return (
+-    <div className="min-h-dvh bg-slate-50 text-slate-950">
+-      <header className="border-b border-slate-200 bg-white">
+-        <div className="mx-auto max-w-4xl px-4 py-4 font-semibold sm:px-6">Ads admin</div>
++    <div className="min-h-dvh bg-[#f2f6f7] text-slate-950">
++      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur">
++        <div className="safe-gutters mx-auto max-w-6xl [--page-gutter:1rem] sm:[--page-gutter:1.5rem]">
++          <Link href="/admin" className="inline-flex min-h-14 items-center gap-2 rounded-lg font-bold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700">
++            <span className="rounded-lg bg-teal-950 px-2.5 py-1.5 leading-none text-white">Ads</span>
++            <span className="text-sm text-slate-700">Admin</span>
++          </Link>
++        </div>
+       </header>
+-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">{children}</main>
++      <main className="safe-gutters mx-auto max-w-6xl pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 [--page-gutter:1rem] sm:py-10 sm:[--page-gutter:1.5rem]">{children}</main>
+     </div>
+   );
+ }
+diff --git a/app/admin/login/page.tsx b/app/admin/login/page.tsx
+index 754569d..160faa4 100644
+--- a/app/admin/login/page.tsx
++++ b/app/admin/login/page.tsx
+@@ -1,33 +1,32 @@
++import { input, label, panel, primaryButton } from "@/components/admin/styles";
+ import type { Metadata } from "next";
+ import { safeAdminPath } from "@/lib/auth/redirect";
+ import { signIn } from "./actions";
+ 
+ export const metadata: Metadata = { title: "Admin sign in" };
+ 
+-const inputClass = "min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30";
+-
+ export default async function LoginPage({ searchParams }: {
+   searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+ }) {
+   const { next, error } = await searchParams;
+ 
+   return (
+-    <section className="mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+-      <h1 className="text-2xl font-semibold">Admin sign in</h1>
++    <section className={panel + " mx-auto max-w-md sm:mt-8 sm:p-8"}>
++      <h1 className="text-3xl font-bold tracking-tight">Admin sign in</h1>
+       <form action={signIn} className="mt-6 grid gap-4">
+         <input type="hidden" name="next" value={safeAdminPath(next)} />
+         {error === "1" && (
+           <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Invalid email or password</p>
+         )}
+-        <label className="grid gap-1.5 text-sm font-medium">
++        <label className={label}>
+           Email
+-          <input name="email" type="email" autoComplete="username" maxLength={254} required className={inputClass} />
++          <input name="email" type="email" autoComplete="username" maxLength={254} required className={input} />
+         </label>
+-        <label className="grid gap-1.5 text-sm font-medium">
++        <label className={label}>
+           Password
+-          <input name="password" type="password" autoComplete="current-password" maxLength={1024} required className={inputClass} />
++          <input name="password" type="password" autoComplete="current-password" maxLength={1024} required className={input} />
+         </label>
+-        <button type="submit" className="min-h-12 rounded-xl bg-blue-700 px-4 font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
++        <button type="submit" className={primaryButton + " min-h-12"}>
+           Sign in
+         </button>
+       </form>
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 875813c..b3a8c10 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,4 +1,4 @@
+-import type { Metadata } from "next";
++import type { Metadata, Viewport } from "next";
+ import type { ReactNode } from "react";
+ import "./globals.css";
+ 
+@@ -6,6 +6,8 @@ export const metadata: Metadata = {
+   title: "Ads",
+ };
+ 
++export const viewport: Viewport = { viewportFit: "cover" };
++
+ export default function RootLayout({ children }: { children: ReactNode }) {
+   return (
+     <html lang="en">

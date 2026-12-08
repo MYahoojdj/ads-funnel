@@ -1,0 +1,45 @@
+import "server-only";
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth/admin";
+import type { Contact, Funnel, FunnelStep } from "@/lib/types";
+import { id } from "./validation";
+import { overviewRows } from "./stats";
+
+export const readAdminFunnel = cache(async (funnelId: string) => {
+  const { supabase } = await requireAdmin();
+  if (!id.safeParse(funnelId).success) notFound();
+
+  const { data, error } = await supabase.from("funnels").select("*, funnel_steps(*)").eq("id", funnelId)
+    .order("position", { referencedTable: "funnel_steps" }).maybeSingle<Funnel & { funnel_steps: FunnelStep[] }>();
+  if (error) throw new Error("Could not load the funnel.");
+  if (!data) notFound();
+  return data;
+});
+
+export async function readContacts(funnelId: string) {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("contacts").select("*").eq("funnel_id", funnelId)
+    .order("created_at").returns<Contact[]>();
+  if (error) throw new Error("Could not load contacts.");
+  return data;
+}
+
+export type FunnelListEntry = Pick<Funnel, "id" | "name" | "slug" | "platform" | "status"> & {
+  views: number;
+  whatsappClicks: number;
+  hasActiveReset: boolean;
+};
+
+export async function readFunnelList(): Promise<FunnelListEntry[]> {
+  const { supabase } = await requireAdmin();
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const { data, error } = await supabase.rpc("funnels_overview", {
+    p_from: cutoff.toISOString(), p_to: now.toISOString(),
+  });
+  if (error) throw new Error("Could not load funnels.");
+  return overviewRows.parse(data).map(({ whatsapp_clicks, has_active_reset, ...funnel }) => ({
+    ...funnel, whatsappClicks: whatsapp_clicks, hasActiveReset: has_active_reset,
+  }));
+}
