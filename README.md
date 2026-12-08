@@ -86,3 +86,7 @@ The Reference checks use a live reference and a configured `SUPABASE_SERVICE_ROL
 Apply the [Supabase migrations](supabase/README.md) and create the first admin. Import the repository into Vercel as a Next.js project, choose Node.js 22, and set `NEXT_PUBLIC_SUPABASE_URL`, a public Supabase key from `.env.example`, and `SUPABASE_SERVICE_ROLE_KEY` in the appropriate project environments. Deploy and test the public funnel and admin sign-in on the deployed domain. [Vercel Next.js setup](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Environment variables](https://vercel.com/docs/environment-variables)
 
 Run `npm run lint`, `npx tsc --noEmit`, and `npm run build` to verify changes.
+
+## Deploy to Netlify
+
+Import this Git repository in Netlify. The included `netlify.toml` sets `npm run build`, `.next`, and Node.js 22. Netlify automatically detects Next.js and supplies its OpenNext adapter for server rendering, route handlers, Server Actions, and image optimization; no adapter dependency is pinned in this repository. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), and `SUPABASE_SERVICE_ROLE_KEY` in the Netlify site environment variables. Apply the [Supabase migrations](supabase/README.md) and create the first admin before using the deployed app.
