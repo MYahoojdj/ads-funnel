@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
-import type { Contact, Funnel, FunnelStep, ReferenceLink } from "@/lib/types";
+import type { Contact, Funnel, FunnelStep, ReferenceLead, ReferenceLink } from "@/lib/types";
 import { id } from "./validation";
 import { overviewRows } from "./stats";
 
@@ -44,7 +44,7 @@ export async function readFunnelList(): Promise<FunnelListEntry[]> {
   }));
 }
 
-export type ReferenceListEntry = ReferenceLink & { views: number; clicks: number };
+export type ReferenceListEntry = ReferenceLink & { views: number; clicks: number; leads: number };
 
 export async function readReferences(): Promise<ReferenceListEntry[]> {
   const { supabase } = await requireAdmin();
@@ -52,13 +52,28 @@ export async function readReferences(): Promise<ReferenceListEntry[]> {
   if (error) throw new Error("Could not load references.");
   const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   return Promise.all(data.map(async (reference) => {
-    const { data: events, error: eventError } = await supabase.from("reference_events").select("type")
-      .eq("reference_id", reference.id).gte("created_at", from).returns<{ type: "view" | "click" }[]>();
+    const [{ data: events, error: eventError }, { count: leads, error: leadError }] = await Promise.all([
+      supabase.from("reference_events").select("type").eq("reference_id", reference.id).gte("created_at", from).returns<{ type: "view" | "click" }[]>(),
+      reference.platform === "lead_form"
+        ? supabase.from("reference_leads").select("id", { count: "exact", head: true }).eq("reference_id", reference.id).gte("created_at", from)
+        : Promise.resolve({ count: 0, error: null }),
+    ]);
     if (eventError) throw new Error("Could not load reference activity.");
+    if (leadError) throw new Error("Could not load lead activity.");
     return {
       ...reference,
       views: events.filter((event) => event.type === "view").length,
       clicks: events.filter((event) => event.type === "click").length,
+      leads: leads ?? 0,
     };
   }));
+}
+
+export async function readReferenceLeads(referenceId: string): Promise<ReferenceLead[]> {
+  const { supabase } = await requireAdmin();
+  if (!id.safeParse(referenceId).success) notFound();
+  const { data, error } = await supabase.from("reference_leads").select("*").eq("reference_id", referenceId)
+    .order("created_at", { ascending: false }).returns<ReferenceLead[]>();
+  if (error) throw new Error("Could not load leads.");
+  return data;
 }

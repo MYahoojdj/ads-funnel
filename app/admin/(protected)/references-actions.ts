@@ -22,9 +22,18 @@ export async function saveReference(form: FormData): Promise<ActionResult> {
   const parsed = referenceFields.safeParse(Object.fromEntries(form));
   if (!parsed.success) return formError(parsed.error);
   const value = parsed.data;
+  const number = (input: string) => input.replace(/\D/g, "");
+  const isLink = ["whatsapp", "messenger", "custom"].includes(value.platform);
+  const ctaDestination = value.ctaPlatform === "whatsapp" ? number(value.ctaDestination) : value.ctaDestination;
   const payload = {
     name: value.name, slug: value.slug, platform: value.platform,
-    destination_kind: value.destinationKind, destination: destination(value.destinationKind, value.destination),
+    destination_kind: value.destinationKind,
+    destination: isLink ? destination(value.destinationKind, value.destination) : null,
+    description: value.description || null,
+    privacy_url: value.privacyUrl || null,
+    cta_platform: value.platform === "business_info" ? value.ctaPlatform : null,
+    cta_destination: value.platform === "business_info" ? ctaDestination : null,
+    cta_label: value.platform === "business_info" ? value.ctaLabel || "Message us" : null,
     icon_count: value.iconCount,
   };
   const query = value.id

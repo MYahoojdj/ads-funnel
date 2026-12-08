@@ -57,25 +57,47 @@ const referenceBase = z.object({
   id: optionalId,
   name: requiredText("Name", 160),
   slug,
-  platform: z.enum(["whatsapp", "messenger", "custom"]),
-  destinationKind: z.enum(["number", "group", "channel", "profile", "custom"]),
-  destination: z.string().trim().min(1).max(2048),
+  platform: z.enum(["whatsapp", "messenger", "custom", "lead_form", "business_info"]),
+  destinationKind: z.enum(["number", "group", "channel", "profile", "custom", "lead_form", "business_info"]),
+  destination: z.string().trim().max(2048).optional().transform((value) => value || ""),
+  description: z.string().trim().max(3000).optional().transform((value) => value || ""),
+  privacyUrl: z.string().trim().optional().transform((value) => value || ""),
+  ctaPlatform: z.union([z.enum(["whatsapp", "messenger"]), z.literal("")]).optional().transform((value) => value || null),
+  ctaDestination: z.string().trim().max(2048).optional().transform((value) => value || ""),
+  ctaLabel: z.string().trim().max(80).optional().transform((value) => value || ""),
   iconCount: z.coerce.number().int().min(1).max(100),
 });
 export const referenceFields = referenceBase.superRefine((value, ctx) => {
-  const expected = value.platform === "whatsapp" ? ["number", "group", "channel"]
-    : value.platform === "messenger" ? ["profile"] : ["custom"];
+  const expected: string[] = value.platform === "whatsapp" ? ["number", "group", "channel"]
+    : value.platform === "messenger" ? ["profile"]
+    : value.platform === "custom" ? ["custom"]
+    : value.platform === "lead_form" ? ["lead_form"] : ["business_info"];
   if (!expected.includes(value.destinationKind)) {
     ctx.addIssue({ code: "custom", path: ["destinationKind"], message: "Choose a destination type for this platform." });
     return;
   }
-  if (value.destinationKind === "number") {
-    if (!/^[+\d\s().-]+$/.test(value.destination) || value.destination.replace(/\D/g, "").length < 8 || value.destination.replace(/\D/g, "").length > 15) {
-      ctx.addIssue({ code: "custom", path: ["destination"], message: "Enter 8–15 digits including the country code." });
+  const checkNumber = (number: string, path: "destination" | "ctaDestination") => {
+    if (!/^[+\d\s().-]+$/.test(number) || number.replace(/\D/g, "").length < 8 || number.replace(/\D/g, "").length > 15) {
+      ctx.addIssue({ code: "custom", path: [path], message: "Enter 8–15 digits including the country code." });
     }
+  };
+  const checkHttps = (url: string, path: "destination" | "ctaDestination" | "privacyUrl") => {
+    if (!z.url({ protocol: /^https$/ }).safeParse(url).success) {
+      ctx.addIssue({ code: "custom", path: [path], message: "Enter a valid HTTPS URL." });
+    }
+  };
+  if (value.platform === "lead_form") {
+    if (value.description.length < 40) ctx.addIssue({ code: "custom", path: ["description"], message: "Add at least 40 characters explaining the offer and why the details are requested." });
+    checkHttps(value.privacyUrl, "privacyUrl");
+  } else if (value.platform === "business_info") {
+    if (value.description.length < 40) ctx.addIssue({ code: "custom", path: ["description"], message: "Add at least 40 characters about your business or offer." });
+    if (!value.ctaPlatform) ctx.addIssue({ code: "custom", path: ["ctaPlatform"], message: "Choose a WhatsApp or Messenger call to action." });
+    else if (value.ctaPlatform === "whatsapp") checkNumber(value.ctaDestination, "ctaDestination");
+    else checkHttps(value.ctaDestination, "ctaDestination");
+  } else if (value.destinationKind === "number") {
+    checkNumber(value.destination, "destination");
   } else {
-    const parsed = z.url({ protocol: /^https$/ }).safeParse(value.destination);
-    if (!parsed.success) ctx.addIssue({ code: "custom", path: ["destination"], message: "Enter a valid HTTPS URL." });
+    checkHttps(value.destination, "destination");
   }
 });
 export const mediaFields = z.object({ funnelId: id, stepId: id, kind: z.enum(["audio", "video"]) });

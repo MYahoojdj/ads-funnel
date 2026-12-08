@@ -11,9 +11,9 @@ export type FunnelStatus = "draft" | "live" | "paused";
 export type FunnelLanguage = "en" | "ur";
 export type FunnelEventType = "view" | "click" | "whatsapp_click";
 export type ProfileRole = "admin" | "viewer";
-export type ReferencePlatform = "whatsapp" | "messenger" | "custom";
+export type ReferencePlatform = "whatsapp" | "messenger" | "custom" | "lead_form" | "business_info";
 export type ReferenceStatus = "draft" | "live" | "paused";
-export type ReferenceDestinationKind = "number" | "group" | "channel" | "profile" | "custom";
+export type ReferenceDestinationKind = "number" | "group" | "channel" | "profile" | "custom" | "lead_form" | "business_info";
 
 export type ReferenceLink = {
   id: string;
@@ -21,11 +21,25 @@ export type ReferenceLink = {
   name: string;
   platform: ReferencePlatform;
   destination_kind: ReferenceDestinationKind;
-  destination: string;
+  destination: string | null;
+  description: string | null;
+  privacy_url: string | null;
+  cta_platform: "whatsapp" | "messenger" | null;
+  cta_destination: string | null;
+  cta_label: string | null;
   icon_count: number;
   status: ReferenceStatus;
   created_at: string;
   updated_at: string;
+};
+
+export type ReferenceLead = {
+  id: number;
+  reference_id: string;
+  full_name: string;
+  whatsapp_number: string;
+  consent: boolean;
+  created_at: string;
 };
 
 export type Funnel = {

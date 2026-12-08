@@ -10,7 +10,7 @@ Run `npm run db:migrate -- --dry-run` from the repository root to review pending
 
 ## SQL Editor
 
-For a new hosted project, run migrations `0001_init.sql` through `0008_references.sql` in numeric order in the Supabase dashboard's SQL Editor. To load the optional demo, run `seed.sql` afterward. If you switch to the CLI after applying migrations manually, record each applied migration with `supabase migration repair <version> --status applied` against the linked project before pushing further migrations. [Supabase migration repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
+For a new hosted project, run migrations `0001_init.sql` through `0009_reference_leads_info.sql` in numeric order in the Supabase dashboard's SQL Editor. To load the optional demo, run `seed.sql` afterward. If you switch to the CLI after applying migrations manually, record each applied migration with `supabase migration repair <version> --status applied` against the linked project before pushing further migrations. [Supabase migration repair](https://supabase.com/docs/reference/cli/supabase-migration-repair)
 
 The seed creates a live funnel with slug `demo`, three steps, and a placeholder contact. Running it again leaves an existing `demo` funnel untouched.
 
